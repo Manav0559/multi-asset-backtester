@@ -4,7 +4,7 @@
 ![Python 3.13](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178C6?logo=typescript&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-![Tests](https://img.shields.io/badge/tests-176%20passed%2C%201%20skipped-brightgreen)
+[![Tests: 176 passed, 1 skipped (static badge from CI run 51422483127, 23 Dec 2026)](https://img.shields.io/badge/tests%20(23%20Dec%202026)-176%20passed%2C%201%20skipped-brightgreen)](https://github.com/Manav0559/multi-asset-backtester/actions/runs/51422483127)
 
 **🔴 Live demo: [multi-asset-backtester.vercel.app](https://multi-asset-backtester.vercel.app)**
 (API: [backtester-x37r.onrender.com](https://backtester-x37r.onrender.com/docs); the free-tier
@@ -78,9 +78,14 @@ frontend, which hardcodes nothing.
 (`setup()` / `next(i, bar)` / vectorized `generate()`, plus
 `self.indicator("rsi", length=14)`); an AST allowlist rejects imports, dunder
 access, and exec/eval **with line numbers, at submission time**; execution runs
-under curated builtins with a memory rlimit and a hard wall-clock kill, and
-output is clipped to the weight contract. The engine's `shift(1)` applies to
-user code too — lookahead is structurally impossible.
+under curated builtins inside the API process, and output is clipped to the
+weight contract. There is no per-job memory rlimit or hard kill on main yet
+(the reaper only marks overrunning jobs FAILED); a separate child process with
+rlimits and a SIGKILL timeout is planned in PR #5. The engine's `shift(1)`
+applies to user code too, so a user strategy always trades one bar after its
+signal; it does not stop a vectorized `generate()` from computing features
+from future bars (e.g. `shift(-1)` or a centred window), so lookahead in user
+code is reduced, not impossible.
 
 **4 · ML.** Seven model families (logistic → XGBoost)
 behind one leakage-hardened pipeline: purged + embargoed walk-forward CV
@@ -214,8 +219,9 @@ point-in-time membership — so the report says so instead of pretending.
 
 - **One process, by design.** The free-tier pivot deleted Celery, Redis, and
   the ticker daemon. Backtests run in `BackgroundTasks` with admission control
-  (estimated working-set rejection at submit) and a wall-clock budget enforced
-  by a reaper sweep; periodic jobs run on an asyncio scheduler; WS fan-out
+  (estimated working-set rejection at submit) and a wall-clock budget checked
+  by a reaper sweep (it marks overrunning rows FAILED; it cannot stop the
+  running code); periodic jobs run on an asyncio scheduler; WS fan-out
   is an in-process bus. The cost is a hard horizontal-scaling ceiling — the bus
   and rate limiter are process-local — and I'd reintroduce a worker tier the
   moment there's a budget for one.
@@ -243,8 +249,10 @@ point-in-time membership — so the report says so instead of pretending.
   market — chosen so the curve is O(ledger entries) with ONE batched query,
   which lets competition curves replay N portfolios without N+1 price scans.
 - **The BYOC sandbox is defense-in-depth, not a hostile-multitenant jail.**
-  AST allowlist + curated builtins stop accidents and casual abuse; the real
-  fence is the resource-capped runner (memory rlimit, hard timeout). Running
+  AST allowlist + curated builtins stop accidents and casual abuse. On main
+  the code runs in the API process with no memory rlimit or hard timeout; the
+  resource-capped child-process runner is planned in PR #5 and the non-root
+  container in PR #6. Running
   truly untrusted code would need gVisor/Firecracker — out of scope for this
   deployment shape, and documented as such.
 - **Rate limiter fails open.** If the limiter breaks, requests pass unmetered —
