@@ -4,7 +4,7 @@
 ![Python 3.13](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178C6?logo=typescript&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-![Tests](https://img.shields.io/badge/tests-176%20passed%2C%201%20skipped-brightgreen)
+[![Tests: 176 passed, 1 skipped (static badge from CI run 51422483127, 23 Dec 2026)](https://img.shields.io/badge/tests%20(23%20Dec%202026)-176%20passed%2C%201%20skipped-brightgreen)](https://github.com/Manav0559/multi-asset-backtester/actions/runs/51422483127)
 
 **🔴 Live demo: [multi-asset-backtester.vercel.app](https://multi-asset-backtester.vercel.app)**
 (API: [backtester-x37r.onrender.com](https://backtester-x37r.onrender.com/docs); the free-tier
